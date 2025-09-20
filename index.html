@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionPrompt - Convert Media to AI Prompts</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            background-color: #FFFFFF;
+            color: #333333;
+        }
+        
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .upload-area {
+            border: 2px dashed #D1D5DB;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area.drag-over {
+            border-color: #4361EE;
+            background-color: #F0F7FF;
+        }
+        
+        .feature-icon {
+            transition: transform 0.3s ease;
+        }
+        
+        .feature-card:hover .feature-icon {
+            transform: scale(1.1);
+        }
+        
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        
+        .accordion-open .accordion-content {
+            max-height: 500px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Animated background -->
+    <canvas id="particles-canvas"></canvas>
+    
+    <!-- Navigation -->
+    <nav class="bg-white bg-opacity-90 backdrop-blur-sm py-4 px-6 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center">
+                    <i class="fas fa-brain text-white"></i>
+                </div>
+                <span class="text-xl font-bold text-gray-900">VisionPrompt</span>
+            </div>
+            
+            <div class="hidden md:flex space-x-8">
+                <a href="#features" class="text-gray-600 hover:text-blue-600 transition">Features</a>
+                <a href="#how-it-works" class="text-gray-600 hover:text-blue-600 transition">How It Works</a>
+                <a href="#pricing" class="text-gray-600 hover:text-blue-600 transition">Pricing</a>
+                <a href="#faq" class="text-gray-600 hover:text-blue-600 transition">FAQ</a>
+            </div>
+            
+            <button class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md font-medium transition shadow-md">
+                Try Free
+            </button>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="py-16 md:py-24 px-4">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-6 fade-in">
+                Transform Images into Perfect AI Prompts
+            </h1>
+            <p class="text-xl text-gray-600 mb-10 max-w-2xl mx-auto fade-in">
+                Upload any image or video and get structured JSON prompts optimized for AI image generation platforms.
+            </p>
+            
+            <div class="bg-white rounded-xl shadow-lg p-8 max-w-2xl mx-auto fade-in">
+                <div id="upload-area" class="upload-area rounded-lg p-8 text-center cursor-pointer">
+                    <div class="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                        <i class="fas fa-cloud-upload-alt text-blue-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Drag & Drop your file here</h3>
+                    <p class="text-gray-500 mb-4">or</p>
+                    <label for="file-upload" class="bg-blue-600 text-white px-5 py-2 rounded-md font-medium inline-block cursor-pointer">
+                        Browse Files
+                    </label>
+                    <input id="file-upload" type="file" class="hidden" accept="image/*,video/*">
+                    <p class="text-sm text-gray-500 mt-4">Supports: JPG, PNG, GIF, MP4, MOV (Max 100MB)</p>
+                </div>
+                
+                <div id="upload-result" class="hidden mt-8 text-left p-4 bg-gray-50 rounded-lg">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-medium">Generated Prompt</h4>
+                        <button class="text-blue-600 flex items-center">
+                            <i class="fas fa-copy mr-1"></i> Copy JSON
+                        </button>
+                    </div>
+                    <pre class="bg-gray-800 text-gray-200 p-4 rounded-md overflow-x-auto text-sm"></pre>
+                </div>
+            </div>
+            
+            <p class="text-gray-500 text-sm mt-6 fade-in">
+                Trusted by designers, marketers, and AI enthusiasts worldwide
+            </p>
+        </div>
+    </section>
+    
+    <!-- How It Works -->
+    <section id="how-it-works" class="py-16 bg-gray-50 px-4">
+        <div class="max-w-7xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">How It Works</h2>
+            <p class="text-gray-600 text-center max-w-2xl mx-auto mb-12">Transform your media into AI-ready prompts in just three simple steps</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm text-center fade-in card-hover">
+                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-blue-600 font-bold text-xl">1</span>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Upload Media</h3>
+                    <p class="text-gray-600">Drag and drop your image or video file directly into the upload area.</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-sm text-center fade-in card-hover">
+                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-blue-600 font-bold text-xl">2</span>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">AI Analysis</h3>
+                    <p class="text-gray-600">Our advanced AI analyzes the content, style, and composition of your media.</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-sm text-center fade-in card-hover">
+                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-blue-600 font-bold text-xl">3</span>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Get Your Prompt</h3>
+                    <p class="text-gray-600">Receive a perfectly structured JSON prompt ready for your AI image generator.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features -->
+    <section id="features" class="py-16 px-4">
+        <div class="max-w-7xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Powerful Features</h2>
+            <p class="text-gray-600 text-center max-w-2xl mx-auto mb-12">Everything you need to create perfect AI prompts from your media</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="feature-card p-6 rounded-lg bg-white shadow-sm fade-in">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4 feature-icon">
+                        <i class="fas fa-palette text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Style Detection</h3>
+                    <p class="text-gray-600">Automatically identifies artistic styles, from photorealistic to anime.</p>
+                </div>
+                
+                <div class="feature-card p-6 rounded-lg bg-white shadow-sm fade-in">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4 feature-icon">
+                        <i class="fas fa-palette text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Color Analysis</h3>
+                    <p class="text-gray-600">Extracts color palettes and suggests complementary color schemes.</p>
+                </div>
+                
+                <div class="feature-card p-6 rounded-lg bg-white shadow-sm fade-in">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4 feature-icon">
+                        <i class="fas fa-video text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Video Support</h3>
+                    <p class="text-gray-600">Analyzes video content frame by frame for comprehensive prompt generation.</p>
+                </div>
+                
+                <div class="feature-card p-6 rounded-lg bg-white shadow-sm fade-in">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mb-4 feature-icon">
+                        <i class="fas fa-cogs text-yellow-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Platform Optimization</h3>
+                    <p class="text-gray-600">Generates prompts optimized for Midjourney, DALL-E, Stable Diffusion, and more.</p>
+                </div>
+                
+                <div class="feature-card p-6 rounded-lg bg-white shadow-sm fade-in">
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-4 feature-icon">
+                        <i class="fas fa-history text-red-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Prompt History</h3>
+                    <p class="text-gray-600">Save and organize your generated prompts for future use.</p>
+                </div>
+                
+                <div class="feature-card p-6 rounded-lg bg-white shadow-sm fade-in">
+                    <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-4 feature-icon">
+                        <i class="fas fa-sliders-h text-indigo-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">Customization</h3>
+                    <p class="text-gray-600">Fine-tune prompts with specific parameters and preferences.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Pricing -->
+    <section id="pricing" class="py-16 bg-gray-50 px-4">
+        <div class="max-w-7xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Simple, Transparent Pricing</h2>
+            <p class="text-gray-600 text-center max-w-2xl mx-auto mb-12">Choose the plan that works best for your needs</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-8 rounded-xl shadow-sm fade-in card-hover">
+                    <h3 class="font-semibold text-xl mb-4">Free</h3>
+                    <div class="mb-6">
+                        <span class="text-4xl font-bold text-gray-900">$0</span>
+                        <span class="text-gray-600">/month</span>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>5 analyses per month</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Image support only</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Basic prompt generation</span>
+                        </li>
+                        <li class="flex items-center text-gray-400">
+                            <i class="fas fa-times mr-2"></i>
+                            <span>No video support</span>
+                        </li>
+                    </ul>
+                    <button class="w-full bg-gray-100 text-gray-800 py-3 rounded-md font-medium">
+                        Get Started
+                    </button>
+                </div>
+                
+                <div class="bg-white p-8 rounded-xl shadow-md border-2 border-blue-600 relative fade-in card-hover">
+                    <div class="absolute top-0 right-0 bg-blue-600 text-white px-4 py-1 text-sm font-medium rounded-bl-lg">
+                        Most Popular
+                    </div>
+                    <h3 class="font-semibold text-xl mb-4">Pro</h3>
+                    <div class="mb-6">
+                        <span class="text-4xl font-bold text-gray-900">$19</span>
+                        <span class="text-gray-600">/month</span>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>100 analyses per month</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Image & video support</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Advanced prompt generation</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Priority support</span>
+                        </li>
+                    </ul>
+                    <button class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-md font-medium transition shadow-md">
+                        Get Started
+                    </button>
+                </div>
+                
+                <div class="bg-white p-8 rounded-xl shadow-sm fade-in card-hover">
+                    <h3 class="font-semibold text-xl mb-4">Enterprise</h3>
+                    <div class="mb-6">
+                        <span class="text-4xl font-bold text-gray-900">$99</span>
+                        <span class="text-gray-600">/month</span>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Unlimited analyses</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Image & video support</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Custom prompt templates</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>API access</span>
+                        </li>
+                    </ul>
+                    <button class="w-full bg-gray-100 text-gray-800 py-3 rounded-md font-medium">
+                        Contact Sales
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- FAQ -->
+    <section id="faq" class="py-16 px-4">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Frequently Asked Questions</h2>
+            <p class="text-gray-600 text-center mb-12">Everything you need to know about the product</p>
+            
+            <div class="space-y-4">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-6 text-left">
+                        <span class="font-medium">What image formats do you support?</span>
+                        <i class="fas fa-chevron-down text-gray-400"></i>
+                    </button>
+                    <div class="accordion-content">
+                        <div class="p-6 pt-0 text-gray-600">
+                            We support all common image formats including JPG, PNG, GIF, and WEBP. For videos, we support MP4, MOV, and AVI files.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-6 text-left">
+                        <span class="font-medium">How long does it take to analyze a file?</span>
+                        <i class="fas fa-chevron-down text-gray-400"></i>
+                    </button>
+                    <div class="accordion-content">
+                        <div class="p-6 pt-0 text-gray-600">
+                            For images, analysis typically takes 2-5 seconds. For videos, it depends on the length but generally takes about 10-30 seconds per minute of video.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-6 text-left">
+                        <span class="font-medium">Which AI platforms are the prompts optimized for?</span>
+                        <i class="fas fa-chevron-down text-gray-400"></i>
+                    </button>
+                    <div class="accordion-content">
+                        <div class="p-6 pt-0 text-gray-600">
+                            Our prompts are optimized for all major AI image generation platforms including Midjourney, DALL-E, Stable Diffusion, and others. You can also customize the output format in the settings.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-6 text-left">
+                        <span class="font-medium">Can I cancel my subscription anytime?</span>
+                        <i class="fas fa-chevron-down text-gray-400"></i>
+                    </button>
+                    <div class="accordion-content">
+                        <div class="p-6 pt-0 text-gray-600">
+                            Yes, you can cancel your subscription at any time. After cancellation, you'll still have access to your paid features until the end of your billing period.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12 px-4">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+                <div class="flex items-center space-x-2 mb-4">
+                    <div class="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center">
+                        <i class="fas fa-brain text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold">VisionPrompt</span>
+                </div>
+                <p class="text-gray-400">Transforming media into AI prompts with precision and ease.</p>
+            </div>
+            
+            <div>
+                <h4 class="font-semibold mb-4">Product</h4>
+                <ul class="space-y-2 text-gray-400">
+                    <li><a href="#" class="hover:text-white transition">Features</a></li>
+                    <li><a href="#" class="hover:text-white transition">Pricing</a></li>
+                    <li><a href="#" class="hover:text-white transition">Use Cases</a></li>
+                    <li><a href="#" class="hover:text-white transition">Integrations</a></li>
+                </ul>
+            </div>
+            
+            <div>
+                <h4 class="font-semibold mb-4">Resources</h4>
+                <ul class="space-y-2 text-gray-400">
+                    <li><a href="#" class="hover:text-white transition">Documentation</a></li>
+                    <li><a href="#" class="hover:text-white transition">Blog</a></li>
+                    <li><a href="#" class="hover:text-white transition">Tutorials</a></li>
+                    <li><a href="#" class="hover:text-white transition">Support</a></li>
+                </ul>
+            </div>
+            
+            <div>
+                <h4 class="font-semibold mb-4">Company</h4>
+                <ul class="space-y-2 text-gray-400">
+                    <li><a href="#" class="hover:text-white transition">About</a></li>
+                    <li><a href="#" class="hover:text-white transition">Careers</a></li>
+                    <li><a href="#" class="hover:text-white transition">Contact</a></li>
+                    <li><a href="#" class="hover:text-white transition">Legal</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="max-w-7xl mx-auto mt-8 pt-8 border-t border-gray-800 text-center text-gray-400">
+            <p>© 2023 VisionPrompt. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Particle animation
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('particles-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 2 + 0.5;
+                    this.speedX = Math.random() * 0.5 - 0.25;
+                    this.speedY = Math.random() * 0.5 - 0.25;
+                    this.color = '#F0F0F0';
+                }
+                
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    
+                    if (this.x > canvas.width || this.x < 0) {
+                        this.speedX = -this.speedX;
+                    }
+                    if (this.y > canvas.height || this.y < 0) {
+                        this.speedY = -this.speedY;
+                    }
+                }
+                
+                draw() {
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            function createParticles() {
+                for (let i = 0; i < 100; i++) {
+                    particles.push(new Particle());
+                }
+            }
+            
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                
+                requestAnimationFrame(animateParticles);
+            }
+            
+            createParticles();
+            animateParticles();
+            
+            // Mouse move interaction for particles
+            let mouseX = 0;
+            let mouseY = 0;
+            
+            document.addEventListener('mousemove', (event) => {
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+                
+                // Add slight movement to particles based on mouse position
+                for (let i = 0; i < particles.length; i++) {
+                    const dx = particles[i].x - mouseX;
+                    const dy = particles[i].y - mouseY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 100) {
+                        particles[i].speedX += dx * 0.0002;
+                        particles[i].speedY += dy * 0.0002;
+                    }
+                }
+            });
+            
+            // Scroll animations
+            function checkScroll() {
+                const elements = document.querySelectorAll('.fade-in');
+                
+                elements.forEach(element => {
+                    const elementTop = element.getBoundingClientRect().top;
+                    const elementVisible = 150;
+                    
+                    if (elementTop < window.innerHeight - elementVisible) {
+                        element.classList.add('visible');
+                    }
+                });
+            }
+            
+            window.addEventListener('scroll', checkScroll);
+            checkScroll(); // Check on initial load
+            
+            // File upload functionality
+            const uploadArea = document.getElementById('upload-area');
+            const fileInput = document.getElementById('file-upload');
+            const uploadResult = document.getElementById('upload-result');
+            const resultPre = uploadResult.querySelector('pre');
+            
+            uploadArea.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('drag-over');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('drag-over');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('drag-over');
+                
+                if (e.dataTransfer.files.length) {
+                    handleFile(e.dataTransfer.files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length) {
+                    handleFile(fileInput.files[0]);
+                }
+            });
+            
+            function handleFile(file) {
+                // Show loading state
+                uploadArea.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <div class="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
+                        <p>Analyzing ${file.name}...</p>
+                    </div>
+                `;
+                
+                // Simulate API call
+                setTimeout(() => {
+                    // This would be replaced with actual API call to your backend
+                    const sampleResponse = {
+                        prompt: "a professional photograph of a serene landscape with mountains in the background, a calm lake in the foreground, and a forest of pine trees on the sides, during golden hour with warm sunlight, photorealistic, 8k, detailed",
+                        tags: ["landscape", "mountains", "lake", "forest", "sunset", "serene"],
+                        color_palette: ["#FF9E30", "#006DB0", "#2B5C2B", "#82C3EC", "#F0E6D4"],
+                        style: "photorealistic nature photography",
+                        composition: "wide shot with rule of thirds",
+                        suggested_platforms: ["Midjourney", "DALL-E", "Stable Diffusion"]
+                    };
+                    
+                    resultPre.textContent = JSON.stringify(sampleResponse, null, 2);
+                    uploadResult.classList.remove('hidden');
+                    
+                    // Reset upload area
+                    uploadArea.innerHTML = `
+                        <div class="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                            <i class="fas fa-cloud-upload-alt text-blue-600 text-2xl"></i>
+                        </div>
+                        <h3 class="font-semibold text-lg mb-2">Drag & Drop your file here</h3>
+                        <p class="text-gray-500 mb-4">or</p>
+                        <label for="file-upload" class="bg-blue-600 text-white px-5 py-2 rounded-md font-medium inline-block cursor-pointer">
+                            Browse Files
+                        </label>
+                        <p class="text-sm text-gray-500 mt-4">Supports: JPG, PNG, GIF, MP4, MOV (Max 100MB)</p>
+                    `;
+                    
+                    // Re-add event listeners to the reset upload area
+                    uploadArea.addEventListener('click', () => {
+                        fileInput.click();
+                    });
+                }, 2000);
+            }
+            
+            // Accordion functionality for FAQ
+            const accordionToggles = document.querySelectorAll('.accordion-toggle');
+            
+            accordionToggles.forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const content = toggle.parentElement.querySelector('.accordion-content');
+                    const isOpen = toggle.parentElement.classList.contains('accordion-open');
+                    
+                    // Close all accordions
+                    document.querySelectorAll('.accordion-open').forEach(item => {
+                        item.classList.remove('accordion-open');
+                    });
+                    
+                    document.querySelectorAll('.accordion-toggle i').forEach(icon => {
+                        icon.className = 'fas fa-chevron-down text-gray-400';
+                    });
+                    
+                    // Open clicked one if it wasn't open
+                    if (!isOpen) {
+                        toggle.parentElement.classList.add('accordion-open');
+                        toggle.querySelector('i').className = 'fas fa-chevron-up text-gray-400';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

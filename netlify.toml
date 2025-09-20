@@ -1,0 +1,4 @@
+[dev]
+  framework = "#static"
+  publish = "."
+  functions = "netlify/functions"
